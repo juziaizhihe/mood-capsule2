@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>情绪胶囊 · Tutu系列 · 五分钟启动</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            position: fixed;
+            background-color: #f7e8ea;
+            font-family: system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', 'Noto Sans', 'Inter', sans-serif;
+            touch-action: pan-x pan-y;
+        }
+
+        /* 主容器 — 全屏弹性布局 */
+        .app-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 24px 24px 32px;
+            z-index: 2;
+            overflow-y: auto;
+            scrollbar-width: none;
+        }
+        .app-container::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* 背景漂浮光点Canvas层 */
+        #floating-bubbles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ========= 顶部品牌区 ========= */
+        .brand {
+            text-align: center;
+            z-index: 3;
+            width: 100%;
+            margin-top: 6px;
+            animation: fadeSlideDown 0.5s ease-out;
+        }
+        .brand-main {
+            font-size: 2.2rem;
+            font-weight: 600;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, #b45f6b, #9e5560);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .brand-sub {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #b06975;
+            letter-spacing: 2px;
+            margin-top: 8px;
+        }
+        .brand-series {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: #bf7b87;
+            letter-spacing: 3px;
+            margin-top: 8px;
+            border-top: 1px solid rgba(190, 120, 130, 0.4);
+            display: inline-block;
+            padding-top: 8px;
+        }
+        .action-chip {
+            margin-top: 18px;
+            font-size: 1rem;
+            font-weight: 520;
+            color: #ac6674;
+            background: rgba(246,192,199,0.35);
+            backdrop-filter: blur(8px);
+            padding: 8px 24px;
+            border-radius: 60px;
+            display: inline-block;
+            max-width: 85%;
+            white-space: nowrap;
+            overflow-x: auto;
+            text-overflow: ellipsis;
+            font-family: monospace;
+            letter-spacing: 1px;
+        }
+
+        /* ========= 中央计时区 ========= */
+        .timer-hero {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 3;
+            margin: 16px 0;
+        }
+        .timer-card {
+            background: rgba(255, 248, 245, 0.7);
+            backdrop-filter: blur(12px);
+            border-radius: 88px;
+            padding: 28px 56px;
+            box-shadow: 0 18px 32px -12px rgba(120, 70, 80, 0.15), inset 0 1px 1px rgba(255,255,245,0.9);
+            transition: all 0.2s ease;
+            animation: softBreathe 2.8s ease-in-out infinite;
+            border: 1px solid rgba(246,192,199,0.6);
+        }
+        .timer-digit {
+            font-size: 5.2rem;
+            font-weight: 650;
+            font-family: 'SF Mono', 'Fira Mono', 'Courier New', monospace;
+            letter-spacing: 8px;
+            background: linear-gradient(145deg, #c06e7c, #e29faa);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            text-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+        @keyframes softBreathe {
+            0% { transform: scale(1); box-shadow: 0 18px 32px -12px rgba(120,70,80,0.12);}
+            50% { transform: scale(1.01); box-shadow: 0 22px 36px -14px rgba(120,70,80,0.2);}
+            100% { transform: scale(1); box-shadow: 0 18px 32px -12px rgba(120,70,80,0.12);}
+        }
+
+        /* 正向计时时显示的完成按钮 */
+        .complete-button-wrapper {
+            margin-top: 28px;
+            z-index: 3;
+            transition: all 0.2s;
+        }
+        .btn-complete {
+            background: #f6c0c7;
+            border: none;
+            padding: 12px 32px;
+            border-radius: 60px;
+            font-size: 1.1rem;
+            font-weight: 540;
+            color: #7f545f;
+            backdrop-filter: blur(4px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            letter-spacing: 1px;
+        }
+        .btn-complete:active {
+            transform: scale(0.96);
+            background: #efb2bb;
+        }
+
+        /* 底部提示 */
+        .tutu-footer {
+            font-size: 0.8rem;
+            font-weight: 470;
+            color: #b67985;
+            letter-spacing: 2px;
+            background: rgba(255,240,240,0.4);
+            padding: 8px 22px;
+            border-radius: 60px;
+            backdrop-filter: blur(4px);
+            margin-bottom: 8px;
+        }
+
+        /* toast 提示 (离开提醒) */
+        .toast-notice {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(246,192,199,0.92);
+            backdrop-filter: blur(16px);
+            padding: 10px 24px;
+            border-radius: 60px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: #9c5e6a;
+            z-index: 100;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+            white-space: nowrap;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+
+        /* 星星画布 */
+        #star-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 25;
+        }
+
+        @keyframes fadeSlideDown {
+            from { opacity: 0; transform: translateY(-18px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="floating-bubbles"></canvas>
+<canvas id="star-canvas"></canvas>
+
+<div class="app-container" id="appContainer">
+    <div class="brand">
+        <div class="brand-main">MOOD CAPSULE</div>
+        <div class="brand-sub">情绪胶囊 · 请按照自己的节奏使用</div>
+        <div class="brand-series">✦ Tutu 系列 ✦</div>
+        <div class="action-chip" id="actionMsg">✨ 专注此刻 ✨</div>
+    </div>
+    
+    <div class="timer-hero">
+        <div class="timer-card" id="timerCard">
+            <div class="timer-digit" id="timerDisplay">05:00</div>
+        </div>
+        <div class="complete-button-wrapper" id="completeBtnWrapper" style="display: none;">
+            <button class="btn-complete" id="completeSessionBtn">🌸 完成专注 🌸</button>
+        </div>
+    </div>
+    
+    <div class="tutu-footer">🌸 五分钟启动法则 · 先动五分钟 🌸</div>
+</div>
+
+<div class="toast-notice" id="toastMsg">你离开了一会儿，没关系，继续就好</div>
+
+<script>
+    // ========== 核心状态 ==========
+    let mode = 'countdown';        // 'countdown' 或 'countup'
+    let countdownSeconds = 300;    // 倒计时剩余秒数 (5分钟)
+    let countupSeconds = 0;        // 正向计时累计秒数 (从0开始)
+    let timerInterval = null;
+    let isActive = true;            // 计时是否活跃
+    let currentAction = "专注此刻";
+    
+    // 统计 (localStorage)
+    let stats = {
+        sessions: 0,
+        minutes: 0
+    };
+    
+    // DOM 元素
+    const timerDisplay = document.getElementById('timerDisplay');
+    const actionMsgSpan = document.getElementById('actionMsg');
+    const completeBtnWrapper = document.getElementById('completeBtnWrapper');
+    const completeBtn = document.getElementById('completeSessionBtn');
+    const toastEl = document.getElementById('toastMsg');
+    
+    // ---------- 读取 URL 参数 ----------
+    function getActionFromURL() {
+        const params = new URLSearchParams(window.location.search);
+        const action = params.get('action');
+        if (action && action.trim() !== "") {
+            currentAction = action.trim();
+        } else {
+            currentAction = "专注此刻";
+        }
+        actionMsgSpan.innerHTML = `✨ ${currentAction} ✨`;
+    }
+    
+    // 读取本地统计
+    function loadStats() {
+        const stored = localStorage.getItem('moodcapsule_stats');
+        if (stored) {
+            try {
+                const data = JSON.parse(stored);
+                stats.sessions = data.sessions || 0;
+                stats.minutes = data.minutes || 0;
+            } catch(e) {}
+        }
+    }
+    
+    function saveStats() {
+        localStorage.setItem('moodcapsule_stats', JSON.stringify({ sessions: stats.sessions, minutes: stats.minutes }));
+    }
+    
+    // 更新数字显示的颜色 (倒计时渐变，正向计时保持温柔粉色)
+    function updateDigitAppearance() {
+        if (mode === 'countdown') {
+            const ratio = Math.min(1, countdownSeconds / 300);
+            const r = 246, g = 192, b = 199;
+            const targetR = 255, targetG = 255, targetB = 255;
+            const newR = Math.floor(r + (targetR - r) * (1 - ratio));
+            const newG = Math.floor(g + (targetG - g) * (1 - ratio));
+            const newB = Math.floor(b + (targetB - b) * (1 - ratio));
+            timerDisplay.style.background = `linear-gradient(135deg, rgb(${newR},${newG},${newB}), rgb(255,245,240))`;
+        } else {
+            // 正向计时：保持柔和粉红色
+            timerDisplay.style.background = `linear-gradient(135deg, #f0b5c0, #fad0d6)`;
+        }
+        timerDisplay.style.webkitBackgroundClip = "text";
+        timerDisplay.style.color = "transparent";
+        timerDisplay.style.backgroundClip = "text";
+    }
+    
+    function updateTimerDisplay() {
+        if (mode === 'countdown') {
+            const mins = Math.floor(countdownSeconds / 60);
+            const secs = countdownSeconds % 60;
+            timerDisplay.innerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        } else {
+            const mins = Math.floor(countupSeconds / 60);
+            const secs = countupSeconds % 60;
+            timerDisplay.innerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+        updateDigitAppearance();
+    }
+    
+    // 撒星星特效
+    function shootStars() {
+        const canvas = document.getElementById('star-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const stars = [];
+        const starCount = 38;
+        for (let i = 0; i < starCount; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 2 + Math.random() * 7;
+            const size = 5 + Math.random() * 12;
+            stars.push({
+                x: canvas.width/2,
+                y: canvas.height/2,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                size: size,
+                alpha: 1,
+                color: `hsl(${340 + Math.random() * 20}, 70%, 70%)`,
+                rotate: Math.random() * 360,
+                rotSpeed: (Math.random() - 0.5) * 8
+            });
+        }
+        let animFrame;
+        function drawStars() {
+            if (!ctx) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            let allDead = true;
+            for (let i = 0; i < stars.length; i++) {
+                const s = stars[i];
+                s.x += s.vx;
+                s.y += s.vy;
+                s.alpha -= 0.014;
+                s.rotate += s.rotSpeed;
+                if (s.alpha <= 0.02 || s.x < -50 || s.x > canvas.width+50 || s.y < -50 || s.y > canvas.height+50) {
+                    stars.splice(i,1);
+                    i--;
+                    continue;
+                }
+                allDead = false;
+                ctx.save();
+                ctx.translate(s.x, s.y);
+                ctx.rotate(s.rotate * Math.PI/180);
+                ctx.globalAlpha = s.alpha * 0.9;
+                ctx.fillStyle = s.color;
+                ctx.shadowBlur = 6;
+                ctx.shadowColor = "#f7bfc7";
+                ctx.beginPath();
+                const points = 5;
+                const outerR = s.size/1.6;
+                const innerR = s.size/3.5;
+                for (let j = 0; j < points * 2; j++) {
+                    const radius = j % 2 === 0 ? outerR : innerR;
+                    const angleStar = (j * Math.PI * 2) / (points * 2);
+                    const xp = radius * Math.cos(angleStar);
+                    const yp = radius * Math.sin(angleStar);
+                    if (j === 0) ctx.moveTo(xp, yp);
+                    else ctx.lineTo(xp, yp);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+            if (allDead) {
+                cancelAnimationFrame(animFrame);
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                return;
+            }
+            animFrame = requestAnimationFrame(drawStars);
+        }
+        drawStars();
+        setTimeout(() => {
+            if (animFrame) cancelAnimationFrame(animFrame);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }, 2500);
+    }
+    
+    // 倒计时归零时调用：切换到正向计时模式
+    function switchToCountup() {
+        mode = 'countup';
+        countupSeconds = 0;
+        updateTimerDisplay();
+        // 显示完成按钮
+        completeBtnWrapper.style.display = 'block';
+        // 撒星星庆祝完成基础五分钟
+        shootStars();
+        // 提示
+        if (toastEl) {
+            toastEl.innerText = "🎉 已完成基础5分钟，继续加油！随时可点击完成 🎉";
+            toastEl.style.opacity = '1';
+            setTimeout(() => { toastEl.style.opacity = '0'; }, 2500);
+        }
+    }
+    
+    // 正向计时模式下，用户点击“完成专注”
+    function finishSession() {
+        if (mode !== 'countup') return;
+        
+        // 总专注秒数 = 300秒 + 正向额外秒数
+        const totalSeconds = 300 + countupSeconds;
+        const totalMinutes = totalSeconds / 60;
+        
+        // 更新统计
+        stats.sessions += 1;
+        stats.minutes += totalMinutes;
+        stats.minutes = Math.round(stats.minutes * 10) / 10;
+        saveStats();
+        
+        // 显示完成提示
+        const extraSecs = countupSeconds;
+        if (toastEl) {
+            const extraMsg = extraSecs > 0 ? ` 额外坚持了 ${Math.floor(extraSecs/60)}分${extraSecs%60}秒` : '';
+            toastEl.innerText = `✨ 记录完成！专注 ${Math.floor(totalSeconds/60)} 分 ${totalSeconds%60} 秒 ✨${extraMsg}`;
+            toastEl.style.opacity = '1';
+            setTimeout(() => { toastEl.style.opacity = '0'; }, 3000);
+        }
+        
+        // 重置回倒计时模式
+        resetToCountdown();
+    }
+    
+    // 重置到倒计时初始状态（5:00，隐藏完成按钮）
+    function resetToCountdown() {
+        if (timerInterval) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+        mode = 'countdown';
+        countdownSeconds = 300;
+        countupSeconds = 0;
+        isActive = true;
+        completeBtnWrapper.style.display = 'none';
+        updateTimerDisplay();
+        startTimer();
+    }
+    
+    // 核心计时器
+    function startTimer() {
+        if (timerInterval) clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            if (!isActive) return;
+            
+            if (mode === 'countdown') {
+                if (countdownSeconds <= 1) {
+                    countdownSeconds = 0;
+                    updateTimerDisplay();
+                    switchToCountup();
+                } else {
+                    countdownSeconds--;
+                    updateTimerDisplay();
+                }
+            } else if (mode === 'countup') {
+                countupSeconds++;
+                updateTimerDisplay();
+            }
+        }, 1000);
+    }
+    
+    // 页面可见性变化 (离开提醒，不暂停计时)
+    function handleVisibilityChange() {
+        if (document.hidden) {
+            if (toastEl) {
+                toastEl.style.opacity = '1';
+                setTimeout(() => { toastEl.style.opacity = '0'; }, 2000);
+            }
+        } else {
+            if (toastEl) {
+                toastEl.innerText = "你离开了一会儿，没关系，继续就好";
+                toastEl.style.opacity = '1';
+                setTimeout(() => { toastEl.style.opacity = '0'; }, 2200);
+            }
+        }
+    }
+    
+    // 绑定事件
+    function bindEvents() {
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        completeBtn.addEventListener('click', finishSession);
+    }
+    
+    // 背景漂浮光点
+    function initFloatingBubbles() {
+        const bubbleCanvas = document.getElementById('floating-bubbles');
+        const ctxBubble = bubbleCanvas.getContext('2d');
+        let bubbles = [];
+        function resizeCanvas() {
+            bubbleCanvas.width = window.innerWidth;
+            bubbleCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+        for (let i = 0; i < 48; i++) {
+            bubbles.push({
+                x: Math.random() * bubbleCanvas.width,
+                y: Math.random() * bubbleCanvas.height,
+                r: 3 + Math.random() * 14,
+                alpha: 0.2 + Math.random() * 0.4,
+                vx: (Math.random() - 0.5) * 0.4,
+                vy: (Math.random() - 0.8) * 0.2,
+                color: `rgba(246, 192, 199, ${0.2+Math.random()*0.3})`
+            });
+        }
+        function drawBubbles() {
+            if (!bubbleCanvas || !ctxBubble) return;
+            ctxBubble.clearRect(0,0,bubbleCanvas.width,bubbleCanvas.height);
+            for (let b of bubbles) {
+                ctxBubble.beginPath();
+                ctxBubble.arc(b.x, b.y, b.r, 0, Math.PI*2);
+                ctxBubble.fillStyle = b.color;
+                ctxBubble.fill();
+                b.x += b.vx;
+                b.y += b.vy;
+                if (b.x < -30) b.x = bubbleCanvas.width+20;
+                if (b.x > bubbleCanvas.width+30) b.x = -20;
+                if (b.y < -30) b.y = bubbleCanvas.height+20;
+                if (b.y > bubbleCanvas.height+30) b.y = -20;
+            }
+            requestAnimationFrame(drawBubbles);
+        }
+        drawBubbles();
+    }
+    
+    // 启动
+    function init() {
+        getActionFromURL();
+        loadStats();
+        bindEvents();
+        startTimer();
+        initFloatingBubbles();
+    }
+    
+    init();
+</script>
+</body>
+</html>
